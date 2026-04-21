@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Task Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --font: 'DM Sans', sans-serif;
+      --serif: 'Instrument Serif', serif;
+      --c-bg: #f5f4f0;
+      --c-surface: #ffffff;
+      --c-surface2: #f0eeea;
+      --c-border: rgba(0,0,0,0.10);
+      --c-border2: rgba(0,0,0,0.18);
+      --c-text: #1a1a18;
+      --c-muted: #7a7a76;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --todo-text: #3B6D11;
+      --prog-text: #185FA5;
+      --done-text: #0F6E56;
+      --del-bg: #FCEBEB;
+      --del-text: #A32D2D;
+      --del-border: #F7C1C1;
+      --pri-high: #D85A30;
+      --pri-med: #BA7517;
+      --pri-low: #639922;
+    }
+
+    [data-theme="dark"] {
+      --c-bg: #1a1a18;
+      --c-surface: #242422;
+      --c-surface2: #2e2e2b;
+      --c-border: rgba(255,255,255,0.10);
+      --c-border2: rgba(255,255,255,0.18);
+      --c-text: #f0eeea;
+      --c-muted: #888884;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--c-bg);
+      color: var(--c-text);
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .title { font-family: var(--serif); font-size: 32px; font-style: italic; font-weight: 400; }
+    .title span { font-style: normal; font-size: 14px; font-family: var(--font); font-weight: 400; color: var(--c-muted); margin-left: 10px; }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+
+    .stats { display: flex; gap: 20px; }
+    .stat { font-size: 12px; color: var(--c-muted); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .stat strong { font-size: 18px; font-weight: 500; color: var(--c-text); line-height: 1; }
+
+    .theme-btn {
+      width: 34px; height: 34px; border: 0.5px solid var(--c-border2);
+      border-radius: var(--radius); background: var(--c-surface);
+      cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .theme-btn:hover { background: var(--c-surface2); }
+
+    /* Add bar */
+    .add-bar { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+    .add-bar input {
+      flex: 1; padding: 10px 14px; border: 0.5px solid var(--c-border2);
+      border-radius: var(--radius); font-family: var(--font); font-size: 14px;
+      background: var(--c-surface); color: var(--c-text); outline: none;
+      transition: border-color 0.15s;
+    }
+    .add-bar input:focus { border-color: var(--c-muted); }
+    .add-bar select, .add-bar button {
+      padding: 10px 13px; border: 0.5px solid var(--c-border2);
+      border-radius: var(--radius); font-family: var(--font); font-size: 13px;
+      background: var(--c-surface); color: var(--c-text); cursor: pointer; outline: none;
+    }
+    .add-bar button {
+      background: var(--c-text); color: var(--c-bg); font-weight: 500;
+      white-space: nowrap; transition: opacity 0.15s;
+    }
+    .add-bar button:hover { opacity: 0.8; }
+
+    /* Filters */
+    .filter-row { display: flex; gap: 7px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 5px 13px; border: 0.5px solid var(--c-border);
+      border-radius: 20px; font-size: 12px; font-family: var(--font);
+      background: transparent; color: var(--c-muted); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active { background: var(--c-text); color: var(--c-bg); border-color: var(--c-text); }
+    .filter-btn:hover:not(.active) { border-color: var(--c-border2); color: var(--c-text); }
+
+    /* Columns */
+    .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .col {
+      background: var(--c-surface2); border: 0.5px solid var(--c-border);
+      border-radius: var(--radius-lg); padding: 14px; min-height: 320px;
+    }
+    .col-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .col-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; }
+    .col-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .col-count {
+      font-size: 11px; background: var(--c-border); color: var(--c-muted);
+      border-radius: 10px; padding: 2px 7px; font-weight: 400;
+    }
+
+    /* Task cards */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task {
+      background: var(--c-surface); border: 0.5px solid var(--c-border);
+      border-radius: var(--radius); padding: 12px; cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+      animation: slideIn 0.2s ease;
+    }
+    .task:hover { border-color: var(--c-border2); transform: translateY(-1px); }
+    .task.done-style .task-text { text-decoration: line-through; color: var(--c-muted); }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .task-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .task-text { font-size: 14px; line-height: 1.4; color: var(--c-text); flex: 1; }
+    .task-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+    .task:hover .task-actions { opacity: 1; }
+    .act-btn {
+      width: 22px; height: 22px; border: 0.5px solid var(--c-border);
+      border-radius: 5px; background: transparent; cursor: pointer; font-size: 11px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--c-muted); transition: all 0.1s;
+    }
+    .act-btn:hover { background: var(--c-surface2); }
+    .act-btn.del:hover { background: var(--del-bg); color: var(--del-text); border-color: var(--del-border); }
+
+    .task-meta { display: flex; align-items: center; gap: 6px; }
+    .pri-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 500; letter-spacing: 0.02em; }
+    .pri-high { background: #FAECE7; color: var(--pri-high); border: 0.5px solid #F5C4B3; }
+    .pri-med  { background: #FAEEDA; color: var(--pri-med);  border: 0.5px solid #FAC775; }
+    .pri-low  { background: #EAF3DE; color: var(--pri-low);  border: 0.5px solid #C0DD97; }
+    .task-date { font-size: 11px; color: var(--c-muted); }
+
+    .task-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .tag {
+      font-size: 10px; padding: 2px 7px; border-radius: 10px;
+      background: var(--c-surface2); color: var(--c-muted); border: 0.5px solid var(--c-border);
+    }
+
+    .empty { text-align: center; padding: 2.5rem 0; color: var(--c-muted); font-size: 13px; }
+
+    /* Progress */
+    .prog-bar-wrap { margin-top: 1.5rem; }
+    .prog-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--c-muted); margin-bottom: 6px; }
+    .prog-bar { height: 4px; background: var(--c-border); border-radius: 4px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--done-text); border-radius: 4px; transition: width 0.4s ease; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.40); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--c-surface); border: 0.5px solid var(--c-border2);
+      border-radius: var(--radius-lg); padding: 22px; width: 360px; max-width: 90vw;
+    }
+    .modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 14px; }
+    .modal textarea {
+      width: 100%; padding: 9px 12px; border: 0.5px solid var(--c-border2);
+      border-radius: var(--radius); font-family: var(--font); font-size: 14px;
+      resize: none; height: 80px; background: var(--c-surface); color: var(--c-text); outline: none;
+    }
+    .modal-row { display: flex; gap: 8px; margin-top: 8px; }
+    .modal-row select, .modal-row input[type=text] {
+      flex: 1; padding: 9px 10px; border: 0.5px solid var(--c-border2);
+      border-radius: var(--radius); font-family: var(--font); font-size: 13px;
+      background: var(--c-surface); color: var(--c-text); outline: none;
+    }
+    .modal-btns { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+    .btn-cancel {
+      padding: 8px 16px; border: 0.5px solid var(--c-border2); border-radius: var(--radius);
+      font-family: var(--font); font-size: 13px; background: transparent; cursor: pointer; color: var(--c-text);
+    }
+    .btn-save {
+      padding: 8px 16px; border: 0.5px solid var(--c-text); border-radius: var(--radius);
+      font-family: var(--font); font-size: 13px; background: var(--c-text); color: var(--c-bg); cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      .cols { grid-template-columns: 1fr; }
+      .stats { display: none; }
+      .add-bar select { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title">TaskFlow <span id="date-label"></span></div>
+    <div class="header-right">
+      <div class="stats">
+        <div class="stat"><strong id="s-total">0</strong>total</div>
+        <div class="stat"><strong id="s-done">0</strong>done</div>
+        <div class="stat"><strong id="s-pct">0%</strong>complete</div>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme" id="theme-icon">☀</button>
+    </div>
+  </div>
+
+  <div class="add-bar">
+    <input type="text" id="new-task" placeholder="Add a new task…" />
+    <select id="new-pri">
+      <option value="low">Low</option>
+      <option value="med" selected>Medium</option>
+      <option value="high">High</option>
+    </select>
+    <button onclick="addTask()">+ Add</button>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="setFilter('high',this)">High priority</button>
+    <button class="filter-btn" onclick="setFilter('med',this)">Medium</button>
+    <button class="filter-btn" onclick="setFilter('low',this)">Low</button>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+      <div class="col-header">
+        <div class="col-label">
+          <div class="col-dot" style="background:#639922"></div>To do
+        </div>
+        <span class="col-count" id="cnt-todo">0</span>
+      </div>
+      <div class="task-list" id="col-todo"></div>
+    </div>
+    <div class="col">
+      <div class="col-header">
+        <div class="col-label">
+          <div class="col-dot" style="background:#185FA5"></div>In progress
+        </div>
+        <span class="col-count" id="cnt-prog">0</span>
+      </div>
+      <div class="task-list" id="col-prog"></div>
+    </div>
+    <div class="col">
+      <div class="col-header">
+        <div class="col-label">
+          <div class="col-dot" style="background:#0F6E56"></div>Done
+        </div>
+        <span class="col-count" id="cnt-done">0</span>
+      </div>
+      <div class="task-list" id="col-done"></div>
+    </div>
+  </div>
+
+  <div class="prog-bar-wrap">
+    <div class="prog-label">
+      <span>Overall progress</span>
+      <span id="prog-txt">0 of 0 tasks complete</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3>Edit task</h3>
+    <textarea id="edit-text"></textarea>
+    <div class="modal-row">
+      <select id="edit-status">
+        <option value="todo">To do</option>
+        <option value="prog">In progress</option>
+        <option value="done">Done</option>
+      </select>
+      <select id="edit-pri">
+        <option value="low">Low priority</option>
+        <option value="med">Medium priority</option>
+        <option value="high">High priority</option>
+      </select>
+    </div>
+    <div class="modal-row">
+      <input type="text" id="edit-tags" placeholder="Tags (comma separated)" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEdit()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── Seed data ───────────────────────────────────────────────────────────────
+  const SEED = [
+    { id: 1, text: 'Design the landing page wireframes', status: 'done', pri: 'high', tags: ['design', 'ux'], created: '2025-04-18' },
+    { id: 2, text: 'Set up project repository and CI/CD pipeline', status: 'done', pri: 'high', tags: ['devops'], created: '2025-04-19' },
+    { id: 3, text: 'Build reusable button component system', status: 'prog', pri: 'med', tags: ['components'], created: '2025-04-20' },
+    { id: 4, text: 'Write unit tests for auth module', status: 'prog', pri: 'high', tags: ['testing'], created: '2025-04-20' },
+    { id: 5, text: 'Implement dark mode toggle', status: 'todo', pri: 'low', tags: ['ui'], created: '2025-04-21' },
+    { id: 6, text: 'Review pull requests from team', status: 'todo', pri: 'med', tags: [], created: '2025-04-21' },
+    { id: 7, text: 'Update README documentation', status: 'todo', pri: 'low', tags: ['docs'], created: '2025-04-21' },
+  ];
+
+  // ─── State ───────────────────────────────────────────────────────────────────
+  let tasks = [];
+  let filter = 'all';
+  let editId = null;
+
+  // ─── Persistence ─────────────────────────────────────────────────────────────
+  function load() {
+    try { tasks = JSON.parse(localStorage.getItem('tf_tasks')) || SEED; } catch (e) { tasks = [...SEED]; }
+  }
+  function save() {
+    try { localStorage.setItem('tf_tasks', JSON.stringify(tasks)); } catch (e) {}
+  }
+
+  // ─── Theme ────────────────────────────────────────────────────────────────────
+  function toggleTheme() {
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+    document.body.setAttribute('data-theme', isDark ? '' : 'dark');
+    document.getElementById('theme-icon').textContent = isDark ? '☀' : '☾';
+    localStorage.setItem('tf_theme', isDark ? 'light' : 'dark');
+  }
+  function applyTheme() {
+    const t = localStorage.getItem('tf_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    if (t === 'dark') {
+      document.body.setAttribute('data-theme', 'dark');
+      document.getElementById('theme-icon').textContent = '☾';
+    }
+  }
+
+  // ─── Helpers ─────────────────────────────────────────────────────────────────
+  function uid() { return Date.now() + Math.floor(Math.random() * 999); }
+
+  function fmt(d) {
+    const days = Math.floor((Date.now() - new Date(d)) / 86400000);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return days + 'd ago';
+  }
+
+  // ─── Add task ─────────────────────────────────────────────────────────────────
+  function addTask() {
+    const inp = document.getElementById('new-task');
+    const pri = document.getElementById('new-pri').value;
+    const text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    tasks.unshift({ id: uid(), text, status: 'todo', pri, tags: [], created: new Date().toISOString().slice(0, 10) });
+    inp.value = '';
+    save(); render();
+  }
+
+  document.getElementById('new-task').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  // ─── Move / Delete ────────────────────────────────────────────────────────────
+  function moveTask(id, dir) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    const order = ['todo', 'prog', 'done'];
+    const next = order[order.indexOf(t.status) + dir];
+    if (!next) return;
+    t.status = next;
+    save(); render();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(x => x.id !== id);
+    save(); render();
+  }
+
+  // ─── Modal ────────────────────────────────────────────────────────────────────
+  function openModal(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    editId = id;
+    document.getElementById('edit-text').value = t.text;
+    document.getElementById('edit-status').value = t.status;
+    document.getElementById('edit-pri').value = t.pri;
+    document.getElementById('edit-tags').value = t.tags.join(', ');
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    editId = null;
+  }
+
+  function saveEdit() {
+    const t = tasks.find(x => x.id === editId);
+    if (!t) return;
+    t.text = document.getElementById('edit-text').value.trim() || t.text;
+    t.status = document.getElementById('edit-status').value;
+    t.pri = document.getElementById('edit-pri').value;
+    const raw = document.getElementById('edit-tags').value;
+    t.tags = raw.split(',').map(s => s.trim()).filter(Boolean);
+    closeModal(); save(); render();
+  }
+
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  // ─── Filter ───────────────────────────────────────────────────────────────────
+  function setFilter(f, el) {
+    filter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    render();
+  }
+
+  // ─── Render ───────────────────────────────────────────────────────────────────
+  function renderCol(colId, status) {
+    const col = document.getElementById(colId);
+    let filtered = tasks.filter(t => t.status === status);
+    if (filter !== 'all') filtered = filtered.filter(t => t.pri === filter);
+
+    const cntKey = colId.replace('col-', '');
+    document.getElementById('cnt-' + cntKey).textContent = filtered.length;
+
+    if (!filtered.length) {
+      col.innerHTML = '<div class="empty">No tasks here</div>';
+      return;
+    }
+
+    col.innerHTML = filtered.map(t => {
+      const priBadge = `<span class="pri-badge pri-${t.pri}">${t.pri === 'med' ? 'medium' : t.pri}</span>`;
+      const tags = t.tags.length ? `<div class="task-tags">${t.tags.map(g => `<span class="tag">${g}</span>`).join('')}</div>` : '';
+      const canLeft = t.status !== 'todo';
+      const canRight = t.status !== 'done';
+      return `<div class="task${status === 'done' ? ' done-style' : ''}" onclick="openModal(${t.id})">
+        <div class="task-top">
+          <div class="task-text">${t.text}</div>
+          <div class="task-actions" onclick="event.stopPropagation()">
+            ${canLeft  ? `<button class="act-btn" title="Move back"    onclick="moveTask(${t.id},-1)">←</button>` : ''}
+            ${canRight ? `<button class="act-btn" title="Move forward" onclick="moveTask(${t.id}, 1)">→</button>` : ''}
+            <button class="act-btn del" title="Delete" onclick="deleteTask(${t.id})">✕</button>
+          </div>
+        </div>
+        <div class="task-meta">${priBadge}<span class="task-date">${fmt(t.created)}</span></div>
+        ${tags}
+      </div>`;
+    }).join('');
+  }
+
+  function render() {
+    renderCol('col-todo', 'todo');
+    renderCol('col-prog', 'prog');
+    renderCol('col-done', 'done');
+
+    const total = tasks.length;
+    const done  = tasks.filter(t => t.status === 'done').length;
+    const pct   = total ? Math.round(done / total * 100) : 0;
+
+    document.getElementById('s-total').textContent = total;
+    document.getElementById('s-done').textContent  = done;
+    document.getElementById('s-pct').textContent   = pct + '%';
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-txt').textContent  = `${done} of ${total} tasks complete`;
+
+    const d = new Date();
+    document.getElementById('date-label').textContent = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  // ─── Init ─────────────────────────────────────────────────────────────────────
+  applyTheme();
+  load();
+  render();
+</script>
+</body>
+</html>

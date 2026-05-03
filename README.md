@@ -80,7 +80,7 @@ Deploy to GitHub Pages in one click:
 
 `Settings → Pages → Source: main branch / root → Save`
 
-Your app will be live at `https://YOUR_USERNAME.github.io/taskflow`
+Your app will be live at `https://Apoorva-sh0107.github.io/taskflow`
 
 ---
 
